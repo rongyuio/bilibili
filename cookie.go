@@ -51,7 +51,7 @@ func (c *Client) GetWebCookieRefreshCsrf(ctx context.Context, param GetWebCookie
 		return nil, fmt.Errorf("request refresh CSRF: %w", err)
 	}
 	if !response.IsSuccess() {
-		return nil, fmt.Errorf("request refresh CSRF: %w", newHTTPError(resty.MethodGet, url, response.StatusCode()))
+		return nil, fmt.Errorf("request refresh CSRF: %w", newHTTPError(resty.MethodGet, url, response.StatusCode(), response.Body()))
 	}
 
 	matches := refreshCsrfRegex.FindStringSubmatch(response.String())
@@ -132,7 +132,7 @@ func (c *Client) GetHomePage(ctx context.Context) error {
 		return err
 	}
 	if !response.IsSuccess() {
-		return newHTTPError(method, url, response.StatusCode())
+		return newHTTPError(method, url, response.StatusCode(), response.Body())
 	}
 	return nil
 }

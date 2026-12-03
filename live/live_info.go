@@ -67,8 +67,8 @@ func (c *Client) GetMasterInfo(ctx context.Context, param GetMasterInfoParam) (*
 // GetRoomBaseInfoParam 指定要查询的直播间。
 type GetRoomBaseInfoParam struct {
 	//nolint:misspell // 接口固定值原样保留
-	ReqBiz  string  `json:"req_biz"`                                      // 固定为 web_room_componet
-	RoomIDs []int64 `json:"room_ids,omitempty" request:"query,omitempty"` // 直播间短ID。多个重复该参数即可
+	ReqBiz  string  `json:"req_biz" request:"query,default=web_room_componet"` // 固定为 web_room_componet。留空会让上游回 -400 请求错误
+	RoomIDs []int64 `json:"room_ids,omitempty" request:"query,omitempty"`      // 直播间短ID。多个重复该参数即可
 }
 
 // GetRoomBaseInfo 获取直播间基本信息，亦可用于批量获取
@@ -86,7 +86,13 @@ type GetRoomStatusInfoByUIDsParam struct {
 	UIDs []int64 `json:"uids[]" request:"query"` // 要查询的主播mid
 }
 
-// GetRoomStatusInfoByUIDs 批量查询直播间状态
+// GetRoomStatusInfoByUIDs 批量查询直播间状态。
+//
+// 该接口已被上游整体拦截：2026-12-03 实测匿名 curl、补全浏览器 header、换
+// UA 都返回 `HTTP 412 {"code":-412,"message":"request was banned"}`，正文是
+// 验证页；同一时刻同一账号用浏览器进直播间正常，get_info、getRoomBaseInfo、
+// getRoomPlayInfo 也都正常，因此被拦的是这个接口而不是账号或请求密度。
+// 批量取房间状态请改用 GetRoomBaseInfo。
 func (c *Client) GetRoomStatusInfoByUIDs(ctx context.Context, param GetRoomStatusInfoByUIDsParam) (map[string]GetRoomStatusInfoByUIDsItem, error) {
 	const (
 		method = resty.MethodGet
@@ -108,6 +114,13 @@ type GetRoomPlayInfoParam struct {
 	Dolby     int    `json:"dolby,omitempty" request:"query,omitempty"`      // 固定为 5
 	Panorama  int    `json:"panorama,omitempty" request:"query,omitempty"`   // 固定为 1
 	OnlyAudio int    `json:"only_audio,omitempty" request:"query,omitempty"` // 是否为音频流。默认为视频流，1 为音频流
+	// 以下三个是网页端固定会带的参数，不带时返回的档位不全（例如 1080P 原画
+	// 可能整档缺失）。eotf 与 supported_drms 的取值本身含逗号，而 default 标签
+	// 按逗号切分，无法在此处给默认值；需要完整档位时显式传 "0,1,2" 与
+	// "0,1,2,3"。
+	Eotf          string `json:"eotf,omitempty" request:"query,omitempty"`           // HDR 类型。0：SDR。1：HDR10。2：HLG。网页端为 0,1,2
+	SupportedDRMs string `json:"supported_drms,omitempty" request:"query,omitempty"` // 支持的 DRM 类型。网页端为 0,1,2,3
+	WebLocation   string `json:"web_location,omitempty" request:"query,omitempty"`   // 网页位置。网页端为 444.8
 }
 
 // GetRoomPlayInfo 获取直播间信息

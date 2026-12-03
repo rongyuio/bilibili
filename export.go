@@ -47,3 +47,18 @@ func (c *Client) FillWbi() Handler { return c.fillWbi() }
 func NewDecodeError(method, endpoint string, body []byte, rootType reflect.Type, path string, offset int64, err error) *DecodeError {
 	return newDecodeError(method, endpoint, body, rootType, path, offset, err)
 }
+
+// NewHTTPError 构造 HTTP 状态错误，供子包走 Resty() 逃生通道时复用。
+// body 超过 httpBodyLimit 的部分会被丢弃，传 nil 表示不保留响应体。
+func NewHTTPError(method, endpoint string, statusCode int, body []byte) *HTTPError {
+	return newHTTPError(method, endpoint, statusCode, body)
+}
+
+// RedactTransportError 遮蔽传输错误中 URL 的 query 与片段。
+//
+// Resty 返回的 *url.Error 带着完整请求 URL，query 里可能有 csrf、access_key
+// 与 WBI 签名。绕过 Execute 自行发请求的子包必须在包装错误前调用它，
+// 否则一次超时就会把这些参数写进错误文本与日志。其它错误原样返回。
+func RedactTransportError(err error) error {
+	return redactTransportError(err)
+}

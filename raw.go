@@ -29,7 +29,7 @@ func executeRaw(ctx context.Context, c *Client, method, endpoint string, in any,
 		return nil, err
 	}
 	if resp.StatusCode() != http.StatusOK {
-		return nil, newHTTPError(method, endpoint, resp.StatusCode())
+		return nil, newHTTPError(method, endpoint, resp.StatusCode(), resp.Body())
 	}
 	return resp.Body(), nil
 }

@@ -70,7 +70,7 @@ func NewAnonymousClient(ctx context.Context) (*Client, error) {
 		return nil, fmt.Errorf("initialize anonymous client: %w", err)
 	}
 	if resp.StatusCode() != http.StatusOK {
-		return nil, fmt.Errorf("initialize anonymous client: %w", newHTTPError(resty.MethodGet, endpoint, resp.StatusCode()))
+		return nil, fmt.Errorf("initialize anonymous client: %w", newHTTPError(resty.MethodGet, endpoint, resp.StatusCode(), resp.Body()))
 	}
 	if len(client.GetCookies()) == 0 {
 		return nil, errNoCookies

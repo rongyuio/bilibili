@@ -65,17 +65,13 @@ func (c *Client) UnwrapShortURL(ctx context.Context, shortURL string) (string, a
 		c.SetCookies(resp.Cookies())
 	}
 	if err != nil {
-		return "", nil, fmt.Errorf("%s %s: %w", resty.MethodGet, safeEndpoint(shortURL), err)
+		return "", nil, fmt.Errorf("%s %s: %w", resty.MethodGet, safeEndpoint(shortURL), bilibili.RedactTransportError(err))
 	}
 	if resp == nil || resp.RawResponse == nil {
 		return "", nil, fmt.Errorf("%s %s: %w", resty.MethodGet, safeEndpoint(shortURL), errMissingHTTPResponse)
 	}
 	if resp.StatusCode() != http.StatusFound {
-		return "", nil, fmt.Errorf("解析短链接失败: %w", &bilibili.HTTPError{
-			Method:     resty.MethodGet,
-			Endpoint:   safeEndpoint(shortURL),
-			StatusCode: resp.StatusCode(),
-		})
+		return "", nil, fmt.Errorf("解析短链接失败: %w", bilibili.NewHTTPError(resty.MethodGet, safeEndpoint(shortURL), resp.StatusCode(), nil))
 	}
 	location := resp.Header().Get("Location")
 	{
