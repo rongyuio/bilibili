@@ -90,11 +90,11 @@ Cookie 读写、配置和纯计算方法不变。
 
 错误类型都定义在根包，子包方法返回的也是这些类型：
 
-- HTTP 非 200：`*bilibili.HTTPError`，包含 `Method`、`Endpoint`、`StatusCode`；`Endpoint` 已去掉 query、fragment 与 user 信息。
+- HTTP 非 200：`*bilibili.HTTPError`，包含 `Method`、`Endpoint`、`StatusCode`、`Body`；`Endpoint` 已去掉 query、fragment 与 user 信息，`Body` 保留响应体前 1 KiB 但不进入 `Error()` 文本。
 - 响应信封中的业务码非零：`bilibili.Error`（值类型），包含 `Code`、`Message`。
 - 参数编码失败：`*bilibili.ParamError`。
 - 解码失败：`*bilibili.DecodeError`，包含 JSON 路径、Go 字段、预期/实际类型与偏移。
-- 网络故障、取消与超时：保留原始错误链，不转换成 `HTTPError`。
+- 网络故障、取消与超时：保留原始错误链，不转换成 `HTTPError`；原始错误里的 `*url.Error` 已把 URL 收窄到 scheme、主机与路径，query 参数不会进入错误文本。
 
 将 `err.(bilibili.Error)` 或错误字符串匹配迁移为 `errors.As`：
 

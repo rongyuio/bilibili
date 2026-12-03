@@ -94,17 +94,13 @@ func (c *Client) GetWebCookieRefreshCsrf(ctx context.Context, param GetWebCookie
 		c.SetCookies(response.Cookies())
 	}
 	if err != nil {
-		return nil, fmt.Errorf("request refresh CSRF: %s %s: %w", resty.MethodGet, loginSafeEndpoint(url), err)
+		return nil, fmt.Errorf("request refresh CSRF: %s %s: %w", resty.MethodGet, loginSafeEndpoint(url), bilibili.RedactTransportError(err))
 	}
 	if response == nil || response.RawResponse == nil {
 		return nil, fmt.Errorf("request refresh CSRF: %s %s: %w", resty.MethodGet, loginSafeEndpoint(url), errLoginMissingHTTPResponse)
 	}
 	if !response.IsSuccess() {
-		return nil, fmt.Errorf("request refresh CSRF: %w", &bilibili.HTTPError{
-			Method:     resty.MethodGet,
-			Endpoint:   loginSafeEndpoint(url),
-			StatusCode: response.StatusCode(),
-		})
+		return nil, fmt.Errorf("request refresh CSRF: %w", bilibili.NewHTTPError(resty.MethodGet, loginSafeEndpoint(url), response.StatusCode(), response.Body()))
 	}
 
 	matches := refreshCsrfRegex.FindStringSubmatch(response.String())

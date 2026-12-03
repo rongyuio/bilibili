@@ -83,7 +83,7 @@ query 可以与一种请求体并存。有实际参与编码的字段时，含 J
 
 标准业务响应先判断 `code`，非零时返回业务错误；成功后再解码 `data`，解码失败时不写入部分结果。单个字段的 JSON 类型与模型不符属于例外：该字段被丢弃并上报，其余字段照常写入，见[单个字段类型不符时的容错](#单个字段类型不符时的容错)。
 
-HTTP 状态不符合接口要求时，库返回可通过 `errors.As` 提取的 `*HTTPError`，包含 `Method`、`Endpoint` 和 `StatusCode`。库生成的 Endpoint 去掉查询参数、用户信息和片段；该错误不保存请求头、Cookie 或响应体。
+HTTP 状态不符合接口要求时，库返回可通过 `errors.As` 提取的 `*HTTPError`，包含 `Method`、`Endpoint`、`StatusCode` 和 `Body`。库生成的 Endpoint 去掉查询参数、用户信息和片段；不保存请求头与 Cookie。`Body` 保留响应体的前 1 KiB，用来区分同一状态码的不同含义——B 站 412 既可能是 `{"code":-412,"message":"request was banned"}`（接口限流），也可能是验证页 HTML（账号被点名），只看状态码分不开这两种。`Body` 不进入 `Error()` 的文本。
 
 ```go
 if err != nil {
@@ -103,9 +103,9 @@ if err != nil {
 }
 ```
 
-示例需要导入 `github.com/rongyuio/bilibili`、`context`、`errors`、`log`。HTTP 错误按各接口原有规则判定：普通请求、游客初始化和 WBI 要求 200；短链接要求 302；Cookie 刷新页面接受 2xx。HTTP 状态错误不自动触发重试。网络故障、取消和超时保留原始错误链，不转换成 HTTPError；HTML 解析失败、缺少有效 Cookie、无效密钥等也保持独立错误。
+示例需要导入 `github.com/rongyuio/bilibili`、`context`、`errors`、`log`。HTTP 错误按各接口原有规则判定：普通请求、游客初始化和 WBI 要求 200；短链接要求 302；Cookie 刷新页面接受 2xx。HTTP 状态错误不自动触发重试。网络故障、取消和超时保留原始错误链，不转换成 HTTPError；其中的 `*url.Error` 会把 URL 收窄到 scheme、主机与路径，因此 query 里的 `csrf`、`access_key` 与 WBI 签名不会出现在错误文本里。绕过 `Execute` 自行发请求的子包用 `bilibili.RedactTransportError(err)` 取得同样效果。HTML 解析失败、缺少有效 Cookie、无效密钥等保持独立错误。
 
-`Message` 仍保留服务端消息，接口地址的清理不代表任意底层错误或服务端消息都经过脱敏。结构化记录优先选择接口、状态码和业务码；不要额外输出凭证、请求头或完整响应。
+`Message` 仍保留服务端消息，`Body` 也原样保留上游内容，接口地址的清理不代表任意底层错误、服务端消息或响应体都经过脱敏。结构化记录优先选择接口、状态码和业务码；不要额外输出 `Body`、凭证、请求头或完整响应。
 
 ## 定位参数错误
 

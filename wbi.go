@@ -341,7 +341,7 @@ func (wbi *WBI) doInitWbi(ctx context.Context) error {
 		return errors.WithStack(err)
 	}
 	if resp.StatusCode() != http.StatusOK {
-		return newHTTPError(resty.MethodGet, "https://api.bilibili.com/x/web-interface/nav", resp.StatusCode())
+		return newHTTPError(resty.MethodGet, "https://api.bilibili.com/x/web-interface/nav", resp.StatusCode(), resp.Body())
 	}
 
 	if err := decodeWBIResponse(resp.Body(), &result); err != nil {

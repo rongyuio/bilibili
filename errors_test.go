@@ -6,9 +6,12 @@ import (
 )
 
 func TestHTTPError(t *testing.T) {
-	e := newHTTPError("GET", "https://api.bilibili.com/x?a=1&b=2#frag", 404)
+	e := newHTTPError("GET", "https://api.bilibili.com/x?a=1&b=2#frag", 404, []byte(`{"code":-404}`))
 	if e.Method != "GET" || e.StatusCode != 404 {
 		t.Errorf("HTTPError fields wrong: %+v", e)
+	}
+	if string(e.Body) != `{"code":-404}` {
+		t.Errorf("Body = %q, want %q", e.Body, `{"code":-404}`)
 	}
 	if e.Endpoint != "https://api.bilibili.com/x" {
 		t.Errorf("Endpoint = %q, want https://api.bilibili.com/x", e.Endpoint)

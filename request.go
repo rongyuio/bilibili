@@ -139,7 +139,7 @@ func (c *Client) send(r *resty.Request, method, endpoint string, out any) error 
 		return err
 	}
 	if resp.StatusCode() != http.StatusOK {
-		return newHTTPError(method, endpoint, resp.StatusCode())
+		return newHTTPError(method, endpoint, resp.StatusCode(), resp.Body())
 	}
 	return decodeResponse(method, endpoint, resp.Body(), out, c.droppedFieldHandler())
 }
@@ -218,7 +218,7 @@ func (c *Client) sendRaw(r *resty.Request, method, endpoint string) (*resty.Resp
 		c.SetCookies(resp.Cookies())
 	}
 	if err != nil {
-		return resp, fmt.Errorf("%s %s: %w", method, safeEndpoint(endpoint), err)
+		return resp, fmt.Errorf("%s %s: %w", method, safeEndpoint(endpoint), redactTransportError(err))
 	}
 	if resp == nil || resp.RawResponse == nil {
 		return nil, fmt.Errorf("%s %s: %w", method, safeEndpoint(endpoint), errMissingHTTPResponse)
