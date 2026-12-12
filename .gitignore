@@ -18,3 +18,5 @@ test/
 
 # 接口文档比对工具，仅本地开发使用，不入库
 tools/sync_docs/
+
+.tmp/
